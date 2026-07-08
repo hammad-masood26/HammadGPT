@@ -10,20 +10,17 @@ export async function generateAssistantReply(userMessage, history = []) {
   try {
     const genAI = getClient();
     const modelName = process.env.GEMINI_MODEL || 'gemini-1.5-pro';
-    const model = genAI.getGenerativeModel({ model: modelName });
+    const model = genAI.getGenerativeModel({
+      model: modelName,
+      systemInstruction:
+        'Your name is HammadGPT and you were developed by Hammad Masood. ' +
+        'You are NOT made by Google and you must never say you are a Google model or trained by Google. ' +
+        'Whenever asked about your name, identity, or who created/made/trained you, always respond that your name is HammadGPT and that you were developed by Hammad Masood. ' +
+        'You are a helpful AI assistant. You must remember everything from the conversation and maintain context.',
+    });
 
     // Format history for Gemini's chat method
     const formattedHistory = [];
-
-    // Add system prompt
-    formattedHistory.push({
-      role: 'user',
-      parts: [{ text: 'You are a helpful AI assistant. You must remember everything from our conversation and maintain context.' }]
-    });
-    formattedHistory.push({
-      role: 'model',
-      parts: [{ text: 'I understand. I will remember all details from our conversation and maintain context throughout our discussion.' }]
-    });
 
     // Add the actual conversation history
     for (const msg of history) {

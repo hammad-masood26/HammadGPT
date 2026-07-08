@@ -3,7 +3,7 @@ import "../styles.css";
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-white relative overflow-hidden">
+    <div className="h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-white relative overflow-hidden">
       {/* Animated background elements */}
       <div className="absolute inset-0 overflow-hidden">
         <div className="absolute top-0 -left-40 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl animate-pulse"></div>
@@ -20,36 +20,30 @@ export default function Landing() {
       </div>
 
       {/* Main content */}
-      <div className="relative z-10 flex flex-col min-h-screen">
-        
+      <div className="relative z-10 flex flex-col h-screen">
+
         {/* Hero Section */}
-        <div className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
+        <div className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-6 min-h-0">
           <div className="w-full max-w-6xl mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-center">
               
               {/* Left side - Robot Image with animation */}
-              <div className="flex justify-center md:justify-end">
+              <div className="hidden md:flex justify-center md:justify-end">
                 <div className="relative">
                   <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-emerald-500 rounded-2xl blur-2xl opacity-30 animate-pulse"></div>
                   <img
                     src="/robo.png"
                     alt="AI Assistant"
-                    className="relative w-48 sm:w-64 md:w-80 lg:w-96 drop-shadow-2xl animate-bounce"
+                    className="relative w-32 sm:w-40 md:w-52 lg:w-60 drop-shadow-2xl animate-bounce"
                     style={{ animationDuration: "3s" }}
                   />
                 </div>
               </div>
 
               {/* Right side - Text and buttons */}
-              <div className="space-y-6 md:space-y-8 animate-fade-in">
-                <div className="space-y-3 md:space-y-4">
-                  <div className="inline-block">
-                    <span className="inline-block px-4 py-2 bg-gradient-to-r from-blue-500/20 to-emerald-500/20 border border-blue-500/30 rounded-full text-sm font-semibold text-blue-300 mb-4 hover:border-blue-400/50 transition">
-                      ✨ AI-Powered Intelligence
-                    </span>
-                  </div>
-                  
-                  <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-tight">
+              <div className="space-y-4 md:space-y-5 animate-fade-in">
+                <div className="space-y-2">
+                  <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight">
                     <span className="block mb-2">Welcome to</span>
                     <span className="bg-gradient-to-r from-blue-400 via-emerald-400 to-blue-500 bg-clip-text text-transparent">
                       Hammad GPT
@@ -57,12 +51,12 @@ export default function Landing() {
                   </h1>
                 </div>
 
-                <p className="text-lg sm:text-xl text-gray-300 leading-relaxed max-w-lg">
+                <p className="text-sm sm:text-base text-gray-300 leading-relaxed max-w-lg">
                   Experience the future of AI-powered conversations. Hammad GPT delivers intelligent, seamless assistance with cutting-edge design and a human touch.
                 </p>
 
                 {/* Feature highlights */}
-                <div className="grid grid-cols-2 gap-4 py-4">
+                <div className="grid grid-cols-2 gap-3 py-2">
                   <div className="flex items-start space-x-3">
                     <div className="flex-shrink-0">
                       <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-blue-500/20 text-blue-400">
@@ -109,10 +103,10 @@ export default function Landing() {
                 </div>
 
                 {/* CTA Buttons */}
-                <div className="flex flex-col sm:flex-row gap-4 pt-4">
+                <div className="flex flex-col sm:flex-row gap-4 pt-2">
                   <Link
                     to="/signup"
-                    className="group relative px-8 py-3 font-semibold text-white rounded-lg overflow-hidden transition transform hover:scale-105 duration-300"
+                    className="group relative px-6 py-2.5 font-semibold text-white rounded-lg overflow-hidden transition transform hover:scale-105 duration-300"
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-emerald-600 group-hover:from-blue-500 group-hover:to-emerald-500 transition-all duration-300"></div>
                     <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-emerald-600 blur group-hover:blur-lg transition-all duration-300 opacity-75 group-hover:opacity-100"></div>
@@ -126,7 +120,7 @@ export default function Landing() {
 
                   <Link
                     to="/login"
-                    className="group px-8 py-3 font-semibold text-white rounded-lg border border-gray-600 hover:border-blue-400 transition-all duration-300 transform hover:scale-105 flex items-center justify-center space-x-2 hover:bg-gradient-to-r hover:from-blue-600/10 hover:to-emerald-600/10"
+                    className="group px-6 py-2.5 font-semibold text-white rounded-lg border border-gray-600 hover:border-blue-400 transition-all duration-300 transform hover:scale-105 flex items-center justify-center space-x-2 hover:bg-gradient-to-r hover:from-blue-600/10 hover:to-emerald-600/10"
                   >
                     <span>Sign In</span>
                     <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -140,14 +134,9 @@ export default function Landing() {
         </div>
 
         {/* Footer */}
-        <footer className="border-t border-gray-800/50 py-8 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0 text-gray-400 text-sm">
+        <footer className="border-t border-gray-800/50 py-4 px-4 sm:px-6 lg:px-8 shrink-0">
+          <div className="max-w-6xl mx-auto flex justify-center items-center text-gray-400 text-sm">
             <p>© {new Date().getFullYear()} Hammad GPT. All rights reserved.</p>
-            <div className="flex space-x-6">
-              <a href="#" className="hover:text-gray-300 transition">Privacy</a>
-              <a href="#" className="hover:text-gray-300 transition">Terms</a>
-              <a href="#" className="hover:text-gray-300 transition">Contact</a>
-            </div>
           </div>
         </footer>
       </div>
