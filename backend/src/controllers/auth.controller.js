@@ -4,7 +4,10 @@ import { signJwt } from '../utils/jwt.js';
 
 export async function signup(req, res) {
   try {
-    const { email, password } = req.body;
+    const { name, email, password } = req.body;
+    if (typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ error: 'Full name is required' });
+    }
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
     }
@@ -15,9 +18,9 @@ export async function signup(req, res) {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = await User.create({ email, passwordHash });
+    const user = await User.create({ name, email, passwordHash });
     const token = signJwt(user.id);
-    return res.status(201).json({ token, user: { id: user.id, email: user.email } });
+    return res.status(201).json({ token, user: { id: user.id, email: user.email, name: user.name } });
   } catch (error) {
     return res.status(500).json({ error: 'Failed to signup' });
   }
@@ -41,7 +44,7 @@ export async function login(req, res) {
     }
 
     const token = signJwt(user.id);
-    return res.status(200).json({ token, user: { id: user.id, email: user.email } });
+    return res.status(200).json({ token, user: { id: user.id, email: user.email, name: user.name } });
   } catch (error) {
     console.error("LOGIN ERROR:", error);
     return res.status(500).json({ error: error.message });

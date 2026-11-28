@@ -1,10 +1,40 @@
-import { useEffect, useRef, useState } from "react";
-import { useAuth } from "../context/AuthContext";
-import api from "../api/axios";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import { isAxiosError } from "axios";
+import api from "../api/axios";
+import { Brand } from "../components/Brand";
+import { Navbar } from "../components/Navbar";
+import { useAuth } from "../context/AuthContext";
 import Sidebar from "./Sidebar";
+import "../chat.css";
 
-type Message = { role: "user" | "assistant"; content: string; createdAt?: string };
+export type Message = { role: "user" | "assistant"; content: string; createdAt?: string };
+const railQuery = "(min-width: 60rem)";
+
+function CopyResponse({ onClick }: { onClick: () => Promise<void> }) {
+  const [result, setResult] = useState("");
+  useEffect(() => {
+    if (!result) return;
+    const timer = window.setTimeout(() => setResult(""), 3000);
+    return () => window.clearTimeout(timer);
+  }, [result]);
+
+  async function copy() {
+    try {
+      await onClick();
+      setResult("Copied");
+    } catch {
+      setResult("Copy unavailable");
+    }
+  }
+
+  return (
+    <button type="button" onClick={copy} className="room-icon-button room-copy" aria-label="Copy response" title={result || "Copy response"}>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2" /><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></svg>
+      <span className="visually-hidden" aria-live="polite">{result}</span>
+    </button>
+  );
+}
 
 export default function Chat() {
   const { user, logout, setUser } = useAuth();
@@ -12,162 +42,177 @@ export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [wide, setWide] = useState(() => window.matchMedia(railQuery).matches);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(wide);
   const [isGenerating, setIsGenerating] = useState(false);
-  // stopGeneration state previously used for UI; replaced by stopRef for runtime checks
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [sendError, setSendError] = useState("");
+  const drafts = useRef(new Map<string, string>());
   const stopRef = useRef(false);
-  const endRef = useRef<HTMLDivElement>(null);
   const animationRef = useRef<number | null>(null);
+  const viewVersion = useRef(0);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const transcriptRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const followEnd = useRef(true);
+  const wasOpen = useRef(isSidebarOpen);
 
-  // user's initial for avatar (first letter of name or email prefix)
-  const userInitial = (user?.name && user.name.trim().charAt(0).toUpperCase()) ||
-    (user?.email && user.email.split('@')[0].trim().charAt(0).toUpperCase()) ||
-    'U';
+  const displayName = user?.name?.trim();
+  const userInitial = Array.from(displayName || user?.email?.trim() || "")[0]?.toUpperCase();
 
-  // ✅ Only show welcome message for very first session (not for new chats)
-  useEffect(() => {
-    if (!conversationId && messages.length === 0) {
-      setMessages([]);
-    }
-  }, [conversationId]);
-
-  // Auto-scroll to latest message
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, typing]);
-
-  // Cleanup animation interval on unmount
-  useEffect(() => {
-    return () => {
-      if (animationRef.current) {
-        clearTimeout(animationRef.current as number);
-      }
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    const shell = shellRef.current;
+    if (!viewport || !shell) return;
+    // Some mobile keyboards resize only the visual viewport. Leave pinch zoom native.
+    const fitKeyboard = () => {
+      if (viewport.scale === 1) shell.style.setProperty("--room-height", `${viewport.height}px`);
+      else shell.style.removeProperty("--room-height");
     };
+    fitKeyboard();
+    viewport.addEventListener("resize", fitKeyboard);
+    return () => viewport.removeEventListener("resize", fitKeyboard);
   }, []);
 
-  // Restore user and conversation from localStorage
+  useEffect(() => {
+    const media = window.matchMedia(railQuery);
+    const resize = (event: MediaQueryListEvent) => {
+      setWide(event.matches);
+      setIsSidebarOpen(event.matches);
+    };
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
+
+  useEffect(() => {
+    if (wide && wasOpen.current && !isSidebarOpen) toggleRef.current?.focus();
+    wasOpen.current = isSidebarOpen;
+  }, [wide, isSidebarOpen]);
+
+  useLayoutEffect(() => {
+    const area = transcriptRef.current;
+    if (area && followEnd.current) area.scrollTop = area.scrollHeight;
+  }, [messages, typing]);
+
+  // Ignore replies and history requests after the user changes conversations.
+  function resetView(id: string | null) {
+    viewVersion.current++;
+    stopRef.current = true;
+    if (animationRef.current !== null) window.clearTimeout(animationRef.current);
+    animationRef.current = null;
+    setIsGenerating(false);
+    setTyping(false);
+    setLoading(false);
+    setLoadError("");
+    setSendError("");
+    if (conversationId) {
+      if (input) drafts.current.set(conversationId, input);
+      else drafts.current.delete(conversationId);
+    }
+    setInput(id ? drafts.current.get(id) || "" : "");
+    setConversationId(id);
+    followEnd.current = true;
+  }
+
   useEffect(() => {
     const savedUser = localStorage.getItem("user");
     if (savedUser && !user) setUser(JSON.parse(savedUser));
-
     const savedConversationId = localStorage.getItem("conversationId");
-    if (savedConversationId) loadConversation(savedConversationId);
+    if (savedConversationId) loadConversation(savedConversationId, false);
+    return () => {
+      viewVersion.current++;
+      if (animationRef.current !== null) window.clearTimeout(animationRef.current);
+    };
   }, [user, setUser]);
 
-  // Load previous conversation
-  async function loadConversation(id: string) {
+  async function loadConversation(id: string, fromHistory = true) {
+    resetView(id);
+    setMessages([]);
+    setLoading(true);
+    if (fromHistory && !wide) setIsSidebarOpen(false);
+    const version = viewVersion.current;
     try {
       const { data } = await api.get(`/api/chat/conversation/${id}`);
+      if (version !== viewVersion.current) return;
       if (!data.conversation?._id) throw new Error("Invalid conversation data");
-
       setConversationId(data.conversation._id);
       localStorage.setItem("conversationId", data.conversation._id);
-
-      const sortedMessages = (data.conversation.messages || []).sort((a: Message, b: Message) => {
-        if (a.createdAt && b.createdAt) {
-          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-        }
-        return 0;
-      });
-
+      const sortedMessages = (data.conversation.messages || []).sort((a: Message, b: Message) =>
+        a.createdAt && b.createdAt ? Date.parse(a.createdAt) - Date.parse(b.createdAt) : 0
+      );
       setMessages(sortedMessages);
-    } catch (e: any) {
-      console.error("Failed to load conversation", e);
+    } catch (error) {
+      if (version !== viewVersion.current) return;
+      console.error("Failed to load conversation", error);
       localStorage.removeItem("conversationId");
       setConversationId(null);
+      setLoadError("Couldn’t open this conversation. Select it again to retry.");
+    } finally {
+      if (version === viewVersion.current) setLoading(false);
     }
   }
 
-  // ✅ New Chat clears messages completely
-  function newChat() {
-    setConversationId(null);
-    localStorage.removeItem("conversationId");
-    setMessages([]);
-    setInput("");
-  }
-
-  // Send message
   const sendMessage = async () => {
     const content = input.trim();
-    if (!content) return;
-
+    if (!content || isGenerating || loading) return;
+    const version = ++viewVersion.current;
+    const nextMessages: Message[] = [...messages, { role: "user", content }];
+    followEnd.current = true;
+    stopRef.current = false;
+    setLoadError("");
     setInput("");
-    const userMessage: Message = { role: "user", content };
-    const nextMessages = [...messages, userMessage];
+    setSendError("");
     setMessages(nextMessages);
-  setTyping(true);
-  setIsGenerating(true);
-  stopRef.current = false;
+    setTyping(true);
+    setIsGenerating(true);
 
     try {
-      const { data } = await api.post("/api/chat/ask", {
-        conversationId,
-        message: content,
-      });
-
+      const { data } = await api.post("/api/chat/ask", { conversationId, message: content });
+      if (version !== viewVersion.current) return;
       if (data.conversationId) {
         setConversationId(data.conversationId);
         localStorage.setItem("conversationId", data.conversationId);
       }
-
-      if (data.conversation?.messages && !stopRef.current) {
-        const allMsgs = data.conversation.messages;
-        const lastMsg = allMsgs[allMsgs.length - 1];
-
-        if (lastMsg?.role === "assistant") {
-          // Start animated response
-          let currentContent = "";
-          const fullContent = lastMsg.content;
-          const chunkSize = 3; // Characters to add per frame
-          let index = 0;
-
-          // Set all messages with empty assistant message to start animation
-          setMessages([...allMsgs.slice(0, -1), { role: "assistant", content: "" }]);
-
-          const animate = () => {
-            if (stopRef.current) {
-              // Keep the partial response if stopped
-              setMessages([...allMsgs.slice(0, -1), { role: "assistant", content: currentContent }]);
-              setIsGenerating(false);
-              setTyping(false);
-              return;
-            }
-
-            // Compute next index to include the final characters correctly
-            const nextIndex = Math.min(index + chunkSize, fullContent.length);
-            currentContent = fullContent.slice(0, nextIndex);
-            setMessages([...allMsgs.slice(0, -1), { role: "assistant", content: currentContent }]);
-
-            index = nextIndex;
-            if (index < fullContent.length) {
-              animationRef.current = window.setTimeout(animate, 20);
-            } else {
-              // Completed
-              setIsGenerating(false);
-              setTyping(false);
-            }
-          };
-
-          animate();
-        } else {
-          setMessages(allMsgs);
-        }
+      if (stopRef.current) return;
+      const allMsgs: Message[] = data.conversation?.messages;
+      if (!Array.isArray(allMsgs)) throw new Error("Invalid conversation data");
+      const lastMsg = allMsgs[allMsgs.length - 1];
+      setTyping(false);
+      if (lastMsg?.role !== "assistant" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setMessages(allMsgs);
+        setIsGenerating(false);
+        return;
       }
-    } catch (e: any) {
-      console.error("Error sending message:", e);
-      setMessages([
-        ...nextMessages,
-        {
-          role: "assistant",
-          content: e?.response?.data?.error || "Sorry, something went wrong.",
-        },
-      ]);
-      if (e?.response?.status === 401) {
+
+      const previous = allMsgs.slice(0, -1);
+      const chunk = Math.max(3, Math.ceil(lastMsg.content.length / 200));
+      let end = 0;
+      const animate = () => {
+        if (stopRef.current || viewVersion.current !== version) return;
+        end = Math.min(end + chunk, lastMsg.content.length);
+        setMessages([...previous, { ...lastMsg, content: lastMsg.content.slice(0, end) }]);
+        if (end < lastMsg.content.length) {
+          animationRef.current = window.setTimeout(animate, 20);
+        } else {
+          animationRef.current = null;
+          setIsGenerating(false);
+        }
+      };
+      animate();
+    } catch (error) {
+      if (version !== viewVersion.current || stopRef.current) return;
+      console.error("Error sending message:", error);
+      const response = isAxiosError(error) ? error.response : undefined;
+      setMessages(messages);
+      setSendError(response?.data?.error || "Couldn’t send your message. Try again.");
+      setInput(draft => draft || content);
+      setIsGenerating(false);
+      setTyping(false);
+      if (response?.status === 401) {
         localStorage.removeItem("conversationId");
         setConversationId(null);
       }
-    } finally {
-      setTyping(false);
     }
   };
 
@@ -177,146 +222,80 @@ export default function Chat() {
   };
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-b from-white to-gray-100 text-gray-900 flex-col">
-      {/* Sidebar */}
+    <div ref={shellRef} className="room-shell">
+      <Navbar name={displayName} onSignOut={logout}>
+        <button ref={toggleRef} type="button" className="room-icon-button" hidden={wide && isSidebarOpen}
+          aria-label="Open conversations" title="Open conversations" aria-controls="room-history" aria-expanded={isSidebarOpen}
+          onClick={() => setIsSidebarOpen(true)}>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></svg>
+        </button>
+      </Navbar>
       <Sidebar
         onSelect={loadConversation}
         conversationId={conversationId}
-        setConversationId={setConversationId}
+        setConversationId={resetView}
         setMessages={setMessages}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
+        compact={!wide}
+        displayName={displayName}
       />
+      <div className="room-page">
+        <h1 className="visually-hidden">Chat</h1>
 
-      {/* Main Chat */}
-      <div className="flex-1 flex flex-col relative">
-        {/* Header */}
-        <header className="sticky top-0 z-20 px-3 sm:px-4 py-2 sm:py-3 bg-gray-100 border-b border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-2 sm:gap-3">
-          <div className="flex items-center gap-2 sm:gap-3">
-            {!isSidebarOpen && (
-              <button
-                onClick={() => setIsSidebarOpen(true)}
-                className="bg-gray-200 text-gray-800 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md hover:bg-gray-300 transition text-sm"
-              >
-                ☰
-              </button>
-            )}
-            <h1 className="text-lg sm:text-xl font-semibold text-gray-800">HammadGPT</h1>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-            <span className="text-gray-700 text-xs sm:text-sm truncate max-w-[120px] sm:max-w-[180px]">{user?.email}</span>
-            <button
-              onClick={newChat}
-              className="px-2 sm:px-3 py-1.5 sm:py-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-xs sm:text-sm"
-            >
-              New Chat
-            </button>
-            <button
-              onClick={() => {
-                logout();
-                localStorage.removeItem("user");
-                localStorage.removeItem("conversationId");
-              }}
-              className="px-2 sm:px-3 py-1.5 sm:py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-xs sm:text-sm font-medium transition"
-            >
-              Sign out
-            </button>
-          </div>
-        </header>
-
-        {/* Chat Messages */}
-        <main className="flex-1 overflow-y-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 bg-gray-50">
-          <div className="space-y-3 sm:space-y-6 max-w-3xl mx-auto px-2">
-            {messages.length === 0 && !conversationId ? (
-              <div className="flex flex-col items-center justify-center h-[70vh] text-center">
-                <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-gray-700 mb-3">
-                  👋 Welcome {user?.email?.split("@")[0] || "there"}!
-                </h2>
-                <p className="text-sm sm:text-base md:text-lg text-gray-500">
-                  Start a new conversation by asking anything below.
-                </p>
+        <main ref={transcriptRef} className="room-transcript" aria-label="Conversation" tabIndex={0}
+          onScroll={(e) => {
+            const area = e.currentTarget;
+            followEnd.current = area.scrollHeight - area.scrollTop - area.clientHeight < 64;
+          }}>
+          {loading ? (
+            <p className="room-state room-measure" role="status">Loading conversation…</p>
+          ) : messages.length === 0 ? (
+            <div className="room-welcome room-measure">
+              <div className="room-welcome-type">
+                <h2>{displayName ? <>Welcome, <span>{displayName}.</span></> : "Welcome."}</h2>
+                <p>Start a new conversation by asking anything below.</p>
+                {loadError && <p className="room-error" role="alert">{loadError}</p>}
               </div>
-            ) : (
-              messages.map((m, i) => (
-                <div
-                  key={i}
-                  className={`flex items-start gap-3 ${
-                    m.role === "user" ? "justify-end" : "justify-start"
-                  }`}
-                >
-                  {/* Avatar */}
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white ${
-                    m.role === "user" ? 'bg-blue-600 order-2' : 'bg-blue-700 order-1'
-                  }`}> 
-                    {m.role === 'user' ? userInitial : 'AI'}
-                  </div>
-
-                  <div className={`max-w-[90%] sm:max-w-[75%] ${m.role === 'user' ? 'order-1 text-right' : 'order-2 text-left'}`}>
-                    <div className={`p-3 sm:p-4 rounded-2xl shadow-sm border transition-all ${
-                      m.role === "user"
-                        ? "bg-blue-100 border-blue-200 text-gray-900"
-                        : "bg-gradient-to-r from-blue-700 to-blue-600 border-blue-700 text-white"
-                    }`}> 
-                      <div className="prose max-w-none break-words whitespace-pre-wrap text-xs sm:text-sm md:text-base">
-                        <ReactMarkdown>{m.content}</ReactMarkdown>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between mt-1 text-xs text-gray-400">
-                      <div className="text-xs">
-                        {m.createdAt ? new Date(m.createdAt).toLocaleString() : null}
-                      </div>
-                      {m.role === 'assistant' && (
-                        <button
-                          onClick={() => navigator.clipboard.writeText(m.content)}
-                          className="ml-2 text-gray-300 hover:text-white text-xs px-2 py-1 rounded-sm"
-                          title="Copy response"
-                        >
-                          Copy
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-
-            {typing && (
-              <div className="flex justify-start">
-                <div className="p-3 px-4 bg-gray-200 border border-gray-300 rounded-2xl">
-                  <div className="flex space-x-2">
-                    <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce"></span>
-                    <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-150"></span>
-                    <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-300"></span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div ref={endRef} />
-          </div>
+            </div>
+          ) : (
+            <div className="room-entries room-measure" role="log" aria-label="Messages" aria-live="polite" aria-busy={isGenerating}>
+              {messages.map((m, i) => (
+                <article key={i} className={`room-entry room-entry-${m.role}`} aria-label={m.role === "user" ? "You" : "Hammad GPT"}>
+                  <header className="room-byline">
+                    {m.role === "user" ? (
+                      <>{userInitial && <span aria-hidden="true" className="room-initial">{userInitial}</span>}<strong>You</strong></>
+                    ) : <Brand />}
+                    {m.createdAt && <time dateTime={m.createdAt}>{new Date(m.createdAt).toLocaleString()}</time>}
+                  </header>
+                  <div className="room-markdown"><ReactMarkdown>{m.content}</ReactMarkdown></div>
+                  {m.role === "assistant" && <CopyResponse onClick={() => navigator.clipboard.writeText(m.content)} />}
+                </article>
+              ))}
+            </div>
+          )}
+          {typing && <p className="room-pending room-measure" role="status">Writing a response…</p>}
         </main>
 
-        {/* Input */}
-        <footer className="sticky bottom-0 p-2 sm:p-3 md:p-4 bg-gray-100 border-t border-gray-200">
-          <form onSubmit={onSubmit} className="max-w-3xl mx-auto flex flex-col sm:flex-row items-center gap-2 sm:gap-3 px-2">
-            <div className="flex-1 flex items-center bg-white border border-gray-300 rounded-xl px-2 sm:px-3 py-1.5 sm:py-2 w-full">
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask anything..."
-                className="flex-1 bg-transparent text-gray-900 placeholder-gray-500 focus:outline-none text-sm sm:text-base"
+        <footer className="room-composer">
+          <form className="room-measure room-form" onSubmit={onSubmit}
+            onKeyDownCapture={(e) => {
+              // Let the input method accept its candidate before treating Enter as send.
+              if (e.key === "Enter" && (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)) e.stopPropagation();
+            }}>
+            <label className="visually-hidden" htmlFor="room-message">Message</label>
+            {sendError && <p className="room-send-error room-error" id="room-send-error" role="alert">{sendError}</p>}
+            <div className="room-input-row">
+              <input id="room-message" type="text" value={input} disabled={loading} aria-describedby={sendError ? "room-send-error" : undefined}
+                onChange={(e) => setInput(e.target.value)} placeholder="Ask anything..." autoComplete="off"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
                     if (!typing && input.trim()) sendMessage();
                   }
-                }}
-              />
+                }} />
               {isGenerating ? (
-                <button
-                  type="button"
+                <button key="stop" type="button" className="button secondary room-send" aria-label="Stop response" title="Stop response"
                   onClick={() => {
                     stopRef.current = true;
                     if (animationRef.current) {
@@ -325,22 +304,12 @@ export default function Chat() {
                     }
                     setIsGenerating(false);
                     setTyping(false);
-                  }}
-                  className="bg-red-500 text-white p-1.5 sm:p-2 rounded-lg hover:bg-red-600 transition w-full sm:w-auto mt-2 sm:mt-0"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 sm:h-6 w-5 sm:w-6" viewBox="0 0 20 20" fill="currentColor">
-                    <rect x="6" y="6" width="8" height="8" />
-                  </svg>
+                  }}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>
                 </button>
               ) : (
-                <button
-                  type="submit"
-                  disabled={typing || !input.trim()}
-                  className="bg-blue-600 text-white p-1.5 sm:p-2 rounded-lg hover:bg-blue-700 transition disabled:opacity-50 flex items-center justify-center w-full sm:w-auto mt-2 sm:mt-0"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 sm:h-6 w-5 sm:w-6" viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M8 5v10l8-5-8-5z" />
-                  </svg>
+                <button key="send" type="submit" className="button room-send" aria-label="Send message" title="Send message" disabled={loading || typing || !input.trim()}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3.5 22 12 3 20.5l1.5-7L15 12 4.5 10.5Z" /></svg>
                 </button>
               )}
             </div>

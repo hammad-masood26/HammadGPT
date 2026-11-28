@@ -1,0 +1,54 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "shape": "Portrait folio",
+  "axes": "dark/roman-serif/warm",
+  "hero": "Stage",
+  "nav": "edge-aligned",
+  "footer": "colophon",
+  "imagery": "user robot reprinted in brass",
+  "entry": "direct invitation to sign up",
+  "fingerprint": [
+   "portrait",
+   "stage",
+   "edge-aligned",
+   "colophon",
+   "brass halftone",
+   "feature strip"
+  ],
+  "sections": [
+   "cover",
+   "feature strip",
+   "colophon"
+  ],
+  "signature": "original waving robot in brass halftone",
+  "theme": "Lumen",
+  "photos": [],
+  "waived": [],
+  "prompt": "Stylish AI chat across all four routes, no blue gradients",
+  "draw": "1c540e",
+  "review": {
+   "hero": "ship",
+   "finish": "4 fixes addressed"
+  },
+  "verification": {
+   "publicBefore": {
+    "fail": 97,
+    "reflex": 11
+   },
+   "after": {
+    "fail": 0,
+    "reflex": 0
+   },
+   "kept": {
+    "links": "3/3",
+    "fields": "3/3",
+    "handlers": "17/17"
+   },
+   "functional": "Browser smoke test with local API fixture, TypeScript, production build"
+  },
+  "date": "2026-11-28"
+ }
+]

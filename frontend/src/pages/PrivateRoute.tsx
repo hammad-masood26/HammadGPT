@@ -1,4 +1,3 @@
-// src/components/PrivateRoute.tsx
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -12,10 +11,10 @@ export default function PrivateRoute({ children }: PrivateRouteProps) {
   // Wait until AuthContext finishes loading from localStorage
   if (!initialized) {
     return (
-      <div className="flex items-center justify-center h-screen text-white">
-        Loading...
+      <div className="room-auth-wait" role="status">
+        Loading…
       </div>
-    ); // or a spinner
+    );
   }
 
   // Redirect to landing page if not logged in

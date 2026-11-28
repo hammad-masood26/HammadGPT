@@ -3,11 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/x-icon" href="/H.png" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        const theme = localStorage.getItem('hammad-gpt-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch { /* The browser preference applies when storage is unavailable. */ }
+    </script>
+    <link rel="icon" type="image/png" href="/H.png" />
+    <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <title>Hammad GPT</title>
+    <meta name="description" content="Start an AI conversation with Hammad GPT and return to your saved chats." />
   </head>
   <body>
     <div id="root"></div>
+    <noscript><main><h1>Hammad GPT</h1><p>Enable JavaScript to sign in and start a conversation.</p></main></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
   </html>

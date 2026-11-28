@@ -1,0 +1,14 @@
+{
+  "scanned": "2026-11-28",
+  "findings": {
+    "fonts": "Inter and system fallback (frontend/tailwind.config.js:16-18)",
+    "palette": "Named blue primary #2563eb (frontend/tailwind.config.js:10-15); dark landing and auth, light chat (Landing.tsx:6, Chat.tsx:180)",
+    "motion": "Tailwind pulse and bounce, inline fade on landing (frontend/src/pages/Landing.tsx:9,38,145)",
+    "spacing": "Tailwind spacing utilities; no custom scale (frontend/tailwind.config.js:8-22)",
+    "framework": "React 18, React Router 6 and Vite 5 (frontend/package.json:11-26)",
+    "routes": {"/": "Landing.tsx; public page", "/login": "Login.tsx; auth form", "/signup": "Signup.tsx; auth form", "/chat": "Chat.tsx and Sidebar.tsx; protected app screen"},
+    "baseline": "Frontend production build passed. No configured test script in either package."
+  },
+  "preserve": ["Hammad GPT name, H favicon and robot artwork", "Primary blue", "Routes, auth forms, API calls, conversation controls and stored session"],
+  "introduce": ["Shared design tokens", "Responsive composition across all four routes", "Accessible control labels, focus and reduced-motion styling"]
+}
