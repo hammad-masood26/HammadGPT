@@ -1,15 +1,18 @@
 # Design: Hammad GPT
 
 ## System
-Lumen, day and night: a left-aligned typographic cover for the public site and a reading room for the signed-in conversation. The action on the cover is sign-up; the action in the workspace is sending a message.
+The three images in `reference/` guide the layouts:
+- **Landing:** a left-aligned invitation and signup action share a cool blue canvas with a floating glass sculpture. The artwork moves above the invitation on narrow portrait screens.
+- **Login and signup:** a rounded card pairs the mascot illustration with a labeled form. On small screens the illustration becomes a short header above the fields.
+- **Chat:** a lavender orb, personal greeting, composer, and three editable prompt starters introduce a new conversation. Once a conversation starts, the composer sits below the transcript. History uses a desktop sidebar and a mobile drawer.
 
 ## Materials
-- `frontend/src/tokens.css` owns all colors, faces, spaces and motion durations.
-- `--color-paper` is warm stone by day and charcoal by night. The rounded landing navbar and account panels share `--color-panel`: muted oat in light mode and warm charcoal in dark mode.
-- Use Instrument Serif roman for headings and Geist for body, labels and controls. Both are locally hosted. Keep proper brand capitalization. Use normal sentence case in the workspace.
-- Dark ink by day, pale ink by night, readable muted labels. Use spacing rather than horizontal dividers between sections. The shared header switch overrides the device theme and remembers the choice across pages and visits.
-- Use the shared `Brand` component and action classes `.button` / `.button.secondary`. Primary actions are bronze by day and brass by night. Secondary actions use an outline. Public content shares a centered capped container. No fabricated quotes or metrics.
+- `frontend/src/tokens.css` defines shared colors, spacing, and typography. Use locally hosted Geist for headings, labels, controls, and body text.
+- Light mode pairs sky blue, white panels, and dark ink. Dark mode uses slate, charcoal panels, and pale ink. Violet marks the brand initial, chat greeting, send control, and keyboard focus.
+- Use the shared `Brand` wordmark. Primary account actions are solid and high contrast; secondary actions are outlined. The shared header switch overrides the device theme and remembers the choice across pages and visits.
 
 ## Interaction
-- Aim for 44px hit areas, visible labels, native form semantics, and an instant brass keyboard-focus outline.
+- Aim for 44px hit areas, visible labels, native form semantics, and a visible keyboard-focus outline. Choosing a prompt starter fills and focuses the composer so the user can edit it before sending.
 - Text and data should reflow independently of the navigation. Long code samples may scroll within the transcript. Respect reduced motion.
+
+The [PRD](prd.md) documents checkpoint `2d84102`, whose Lumen palette used stone, charcoal, bronze, and brass.

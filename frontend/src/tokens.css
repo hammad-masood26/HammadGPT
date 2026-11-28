@@ -9,25 +9,28 @@
   --color-error: light-dark(oklch(45% 0.16 27), oklch(72% 0.15 27)); --color-success: light-dark(oklch(43% 0.10 150), oklch(76% 0.13 150));
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  --color-paper: light-dark(oklch(90.5% 0.018 83), oklch(24% 0.016 295));
-  --color-paper-2: light-dark(oklch(94.8% 0.012 85), oklch(20% 0.014 295));
-  --color-paper-3: light-dark(oklch(87% 0.018 83), oklch(30% 0.018 295));
-  --color-panel: light-dark(oklch(94% 0.021 82), oklch(28% 0.012 68));
-  --color-ink: light-dark(oklch(22% 0.014 65), oklch(96% 0.01 300));
-  --color-ink-2: light-dark(oklch(34% 0.018 65), oklch(85% 0.017 298));
-  --color-muted: light-dark(oklch(45% 0.021 65), oklch(69% 0.026 295));
-  --color-rule: light-dark(oklch(82% 0.018 80), oklch(27% 0.034 290));
-  --color-rule-2: light-dark(oklch(66% 0.026 75), oklch(36% 0.04 292));
-  --color-accent: light-dark(oklch(44% 0.080 66), oklch(83% 0.097 77));
-  --color-accent-ink: light-dark(oklch(98% 0.008 85), oklch(16% 0.015 64));
-  --color-accent-2: light-dark(oklch(46% 0.13 12), oklch(72% 0.15 12));
-  --color-live: light-dark(oklch(42% 0.09 155), oklch(80% 0.13 155)); --color-focus: var(--color-accent);
-  --rule-blueprint: light-dark(oklch(22% 0.014 65 / 0.05), oklch(96% 0.01 300 / 0.05));
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif; --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: light-dark(#f2f4f8, #14151b);
+  --color-paper-2: light-dark(#f6f6f8, #272832);
+  --color-paper-3: light-dark(#eeebf6, #343140);
+  --color-panel: light-dark(#fff, #21222a);
+  --color-ink: light-dark(#15151b, #f5f4fa);
+  --color-ink-2: light-dark(#343647, #dcdae8);
+  --color-muted: light-dark(#56596b, #b6b5c8);
+  --color-rule: light-dark(#e0e1e9, #393946);
+  --color-rule-2: light-dark(#b4b6c4, #666579);
+  --color-accent: light-dark(#17171d, #f3f1fa);
+  --color-accent-ink: light-dark(#fff, #1c1b24);
+  --color-violet: light-dark(#7251ae, #c5a9f4);
+  --color-focus: var(--color-violet);
+  --color-sky: light-dark(#c8d6e5, #252e40);
+  --color-cloud: light-dark(#e7f4fa, #263644);
+  --color-haze: light-dark(#d8cfe8, #322d40);
+  --color-glass: light-dark(#ffffffe0, #292b38e8);
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif; --font-display: var(--font-body);
   --font-outlier: "Geist Mono", ui-monospace, monospace;
   --radius-card: 10px; --radius-pill: 999px; --rule-hair: 1px;
-  --shadow-card: 0 28px 64px -30px oklch(4% 0.02 290 / 0.8);
-  --tracking-display: -0.015em; --display-weight: 400;
+  --shadow-card: 0 24px 75px -38px light-dark(#434c7070, #0009);
+  --tracking-display: -0.048em; --display-weight: 550;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }

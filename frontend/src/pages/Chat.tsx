@@ -10,6 +10,11 @@ import "../chat.css";
 
 export type Message = { role: "user" | "assistant"; content: string; createdAt?: string };
 const railQuery = "(min-width: 60rem)";
+const starters = [
+  { title: "Summarize text", detail: "Find the main takeaways.", prompt: "Summarize the main points of this text: ", icon: "M5 4h14v16H5z M8 8h8m-8 4h8m-8 4h5" },
+  { title: "Brainstorm ideas", detail: "Find a fresh starting point.", prompt: "Help me brainstorm a few ideas for ", icon: "M9 16c0-2-3-3-3-7a6 6 0 0 1 12 0c0 4-3 5-3 7z M9 19h6m-5 3h4" },
+  { title: "Explain a topic", detail: "Make a tricky idea click.", prompt: "Explain this topic in simple terms: ", icon: "M3 5c4-1 6 0 9 2 3-2 5-3 9-2v13c-4-1-6 0-9 2-3-2-5-3-9-2z M12 7v13" },
+];
 
 function CopyResponse({ onClick }: { onClick: () => Promise<void> }) {
   const [result, setResult] = useState("");
@@ -54,12 +59,14 @@ export default function Chat() {
   const viewVersion = useRef(0);
   const shellRef = useRef<HTMLDivElement>(null);
   const transcriptRef = useRef<HTMLElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const followEnd = useRef(true);
   const wasOpen = useRef(isSidebarOpen);
 
   const displayName = user?.name?.trim();
   const userInitial = Array.from(displayName || user?.email?.trim() || "")[0]?.toUpperCase();
+  const isEmpty = !loading && messages.length === 0;
 
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
@@ -240,7 +247,7 @@ export default function Chat() {
         compact={!wide}
         displayName={displayName}
       />
-      <div className="room-page">
+      <div className={`room-page${isEmpty ? " is-empty" : ""}`}>
         <h1 className="visually-hidden">Chat</h1>
 
         <main ref={transcriptRef} className="room-transcript" aria-label="Conversation" tabIndex={0}
@@ -253,8 +260,8 @@ export default function Chat() {
           ) : messages.length === 0 ? (
             <div className="room-welcome room-measure">
               <div className="room-welcome-type">
-                <h2>{displayName ? <>Welcome, <span>{displayName}.</span></> : "Welcome."}</h2>
-                <p>Start a new conversation by asking anything below.</p>
+                <div className="room-orb" aria-hidden="true" />
+                <h2><span>{displayName ? `Hello, ${displayName}` : "Hello there"}</span>How can I help today?</h2>
                 {loadError && <p className="room-error" role="alert">{loadError}</p>}
               </div>
             </div>
@@ -286,7 +293,7 @@ export default function Chat() {
             <label className="visually-hidden" htmlFor="room-message">Message</label>
             {sendError && <p className="room-send-error room-error" id="room-send-error" role="alert">{sendError}</p>}
             <div className="room-input-row">
-              <input id="room-message" type="text" value={input} disabled={loading} aria-describedby={sendError ? "room-send-error" : undefined}
+              <input ref={inputRef} id="room-message" type="text" value={input} disabled={loading} aria-describedby={sendError ? "room-send-error" : undefined}
                 onChange={(e) => setInput(e.target.value)} placeholder="Ask anything..." autoComplete="off"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
@@ -314,6 +321,14 @@ export default function Chat() {
               )}
             </div>
           </form>
+          {isEmpty && <div className="room-starters room-measure" role="group" aria-label="Conversation starters">
+            {starters.map(({ title, detail, prompt, icon }) => (
+              <button key={title} type="button" onClick={() => { setInput(prompt); inputRef.current?.focus(); }}>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icon} /></svg>
+                <strong>{title}</strong><span>{detail}</span>
+              </button>
+            ))}
+          </div>}
         </footer>
       </div>
     </div>
